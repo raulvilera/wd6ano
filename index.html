@@ -664,7 +664,11 @@
     }
 
     // ================================================================
-    // ENVIO PARA PLANILHA - VERSÃO CORRIGIDA COM LOGGING
+    // ENVIO PARA PLANILHA - VERSÃO CORRIGIDA
+    // O bloco de tratamento da resposta do Apps Script foi reescrito:
+    // agora só mostra "sucesso" quando o JSON retornado realmente
+    // tem success === true. Qualquer falha de parse ou success === false
+    // é tratada como erro de verdade, sem mascarar o problema.
     // ================================================================
     function enviarRespostas() {
         const turma = document.getElementById('selectTurma').value;
@@ -694,15 +698,15 @@
         });
 
         // Prepara o payload
-      const payload = {
-    escola: 'WD6',
-    turma: turma,
-    nome: nome,
-    ra: ra,
-    email: email,
-    respostas: respostas,
-    timestamp: new Date().toISOString()
-};
+        const payload = {
+            escola: 'WD6',
+            turma: turma,
+            nome: nome,
+            ra: ra,
+            email: email,
+            respostas: respostas,
+            timestamp: new Date().toISOString()
+        };
 
         console.log('Payload a enviar:', JSON.stringify(payload, null, 2));
 
@@ -728,27 +732,29 @@
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}: ${response.statusText}`);
             }
-            return response.text(); // Tenta ler como texto primeiro
+            return response.text();
         })
         .then(text => {
             console.log('Resposta do servidor (texto):', text);
-            // Tenta fazer parse como JSON
+
+            let data;
             try {
-                const data = JSON.parse(text);
-                if (data.success) {
-                    feedback.textContent = '✅ Respostas enviadas com sucesso!';
-                    feedback.className = 'feedback visible sucesso';
-                    btnEnviar.disabled = true;
-                    btnEnviar.textContent = '✅ Respostas enviadas';
-                } else {
-                    throw new Error(data.error || 'Erro desconhecido no servidor');
-                }
+                data = JSON.parse(text);
             } catch (parseError) {
-                console.error('Erro ao fazer parse da resposta:', parseError);
-                feedback.textContent = '✅ Respostas enviadas! (Resposta: ' + text.substring(0, 50) + ')';
+                // A resposta não é um JSON válido -> ERRO real, não sucesso.
+                console.error('Resposta não é JSON válido:', text);
+                throw new Error('Resposta inválida do servidor (não é JSON): ' + text.substring(0, 150));
+            }
+
+            // Só considera sucesso se o backend explicitamente disser success === true
+            if (data && data.success === true) {
+                feedback.textContent = '✅ ' + (data.message || 'Respostas enviadas com sucesso!');
                 feedback.className = 'feedback visible sucesso';
                 btnEnviar.disabled = true;
                 btnEnviar.textContent = '✅ Respostas enviadas';
+            } else {
+                // success ausente/false -> trata como erro real
+                throw new Error((data && (data.error || data.message)) || 'O servidor não confirmou o sucesso do envio.');
             }
         })
         .catch(error => {
