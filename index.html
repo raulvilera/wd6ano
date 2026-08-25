@@ -694,14 +694,15 @@
         });
 
         // Prepara o payload
-        const payload = {
-            turma: turma,
-            nome: nome,
-            ra: ra,
-            email: email,
-            respostas: respostas,
-            timestamp: new Date().toISOString()
-        };
+      const payload = {
+    escola: 'WD6',
+    turma: turma,
+    nome: nome,
+    ra: ra,
+    email: email,
+    respostas: respostas,
+    timestamp: new Date().toISOString()
+};
 
         console.log('Payload a enviar:', JSON.stringify(payload, null, 2));
 
