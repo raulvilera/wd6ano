@@ -718,7 +718,7 @@
         feedback.className = 'feedback visible carregando';
 
         // ⚠️ IMPORTANTE: SUBSTITUA PELA URL DO SEU APPS SCRIPT
-        const scriptURL = 'https://script.google.com/macros/s/AKfycbyxBMwssAxTOKxAwkz37Vo4y4DKGAgqL3T4PXdN6BLYX0xu3TBD9zRpK0O0G7U4i7sE/exec';
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbxOe32rkZ-r_0JOTPAq7aTWbzS404k0I82o0cTQGIHortFVqqCQMGHVy9vvfm8JBziz/exec';
 
         fetch(scriptURL, {
             method: 'POST',
@@ -746,14 +746,19 @@
                 throw new Error('Resposta inválida do servidor (não é JSON): ' + text.substring(0, 150));
             }
 
-            // Só considera sucesso se o backend explicitamente disser success === true
-            if (data && data.success === true) {
+            // Aceita os dois formatos possíveis de resposta do Apps Script:
+            // - formato atual do WD6.gs: { success: true, message, row, nota }
+            // - formato de uma implantação antiga/diferente: { status: "success", message }
+            const sucesso = (data && data.success === true) ||
+                             (data && data.status === 'success');
+
+            if (sucesso) {
                 feedback.textContent = '✅ ' + (data.message || 'Respostas enviadas com sucesso!');
                 feedback.className = 'feedback visible sucesso';
                 btnEnviar.disabled = true;
                 btnEnviar.textContent = '✅ Respostas enviadas';
             } else {
-                // success ausente/false -> trata como erro real
+                // Nem success nem status confirmam sucesso -> erro real
                 throw new Error((data && (data.error || data.message)) || 'O servidor não confirmou o sucesso do envio.');
             }
         })
